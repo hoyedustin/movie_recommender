@@ -1,0 +1,12 @@
+# Downloads cached by scripts/build_movies.py
+.cache/
+
+# CSV copy written alongside movies.json; only the JSON is committed
+data/movies.csv
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
