@@ -4,6 +4,9 @@
 # CSV copy written alongside movies.json; only the JSON is committed
 data/movies.csv
 
+# Download bundles of the site (e.g. movie-picker.zip)
+*.zip
+
 # Python
 __pycache__/
 *.pyc

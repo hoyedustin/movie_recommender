@@ -1,6 +1,6 @@
 # Starter movie dataset
 
-2,000 well-known movies, built 22 December 2026. `movies.json` is for the app.
+2,000 well-known movies, built 22 December 2026. `movies.json` is the full dataset; `movies.js` is generated from it for the site to load.
 
 | Field | Meaning |
 |---|---|
@@ -23,8 +23,11 @@ Movies are ranked by `popularity`. Ones whose best critic score is under 25 are 
 From the project root:
 
     python3 scripts/build_movies.py --out data --count 2000
+    python3 scripts/make_movies_js.py data/movies.json
 
-Standard library only, no API key. Delete `.cache` first to get fresh data. The script also writes `data/movies.csv`, which isn't committed.
+Standard library only, no API key. Delete `.cache` first to get fresh data. The first script also writes `data/movies.csv`, which isn't committed.
+
+The second script writes `data/movies.js`, the file `index.html` loads. It keeps only the fields the site uses and the first 4 cast members. Always regenerate it after changing `movies.json`; don't edit it by hand.
 
 ## Sources
 

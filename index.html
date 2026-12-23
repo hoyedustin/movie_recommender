@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movie picker</title>
+<meta name="description" content="Pick a genre, era and length, then spin to get three movies to watch.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Goblin+One&family=Jost:wght@400;500;600&display=swap">
+<style>
+:root {
+  color-scheme: dark; --bg: #000; --ink: #e6ecff; --neon: #8facf2; --hot: #eef3ff;
+  --amber: #f0a24a; --soft: #a9b4d4; --sign: "Goblin One", "Rockwell Extra Bold", Rockwell, serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 17px/1.5 Jost, "Century Gothic", system-ui, sans-serif; overflow-x: clip; }
+button { font: inherit; color: inherit; cursor: pointer; }
+h1, h2, p, dl, dd { margin: 0; }
+:focus-visible, .pick:focus-within { outline: 3px solid var(--hot); outline-offset: 4px; border-radius: 4px; }
+main {
+  max-width: 1180px; margin: 0 auto; padding: 24px max(16px, 4vw);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(28px, 6vw, 84px); align-items: start;
+}
+
+/* The vertical sign. Its bulbs and the frame's bulbs are dotted strokes along one path. */
+h1 { grid-row: 1 / 3; position: sticky; top: 24px; }
+h1 svg { display: block; height: clamp(560px, calc(100vh - 48px), 900px); width: auto; overflow: visible; }
+.tube path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.halo { stroke: #a4500f; stroke-width: 34; opacity: .5; }
+.rim { stroke: #c97a2b; stroke-width: 23; }
+.channel { stroke: #6b360d; stroke-width: 18; }
+.warm { stroke: #e08a30; stroke-width: 13; stroke-dasharray: 0 24; }
+.bulb { stroke: #ffe9bd; stroke-width: 6.5; stroke-dasharray: 0 24; }
+.spinning .bulb, .spinning .warm { animation: chase .35s linear infinite; }
+@keyframes chase { to { stroke-dashoffset: -24; } }
+#frame .halo { stroke-width: 26; opacity: .16; } #frame .rim { stroke-width: 13; } #frame .channel { stroke-width: 10; }
+#frame .warm { stroke-width: 8; stroke-dasharray: 0 16; } #frame .bulb { stroke-width: 4; stroke-dasharray: 0 16; }
+.spinning #frame path { animation-name: chase-small; }
+@keyframes chase-small { to { stroke-dashoffset: -16; } }
+.letters { font: 116px var(--sign); text-anchor: middle; }
+.letters .red { fill: #d3260f; stroke: #d3260f; stroke-width: 12; }
+.letters .blue { fill: #4a78ff; stroke: #4a78ff; stroke-width: 5; }
+.letters .face { fill: url(#glass); stroke: var(--hot); stroke-width: 3.5; }
+
+/* Options */
+.ask { font-size: clamp(23px, 2.7vw, 34px); line-height: 1.42; font-weight: 500; max-width: 23em; text-wrap: pretty; margin-top: 8px; }
+.keep { white-space: nowrap; }
+.pick { position: relative; display: inline-block; color: var(--amber); line-height: 1.2; border-bottom: 2px solid; }
+.pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.pick select:focus-visible { outline: 0; }
+option { color: #111; background: #fff; }
+.count { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; min-height: 44px; margin-top: 6px; color: var(--soft); }
+#spin {
+  min-width: 170px; min-height: 58px; padding: 0 28px; border-radius: 10px; border: 2px solid var(--hot);
+  background: #142a66; color: var(--hot); font: 21px var(--sign);
+  box-shadow: 0 0 0 1px #d3260f80, 0 0 22px #4a78ff99, inset 0 0 16px #4a78ff80;
+}
+#spin:hover:enabled { background: #20408f; }
+#spin:disabled { opacity: .45; cursor: default; box-shadow: none; }
+#clear { min-height: 44px; border: 0; padding: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
+
+/* The slot machine. The script draws its outline: an arched crown, straight sides and a wider base. */
+.machine { position: relative; margin: 14px 66px 14px 0; padding: 0 clamp(26px, 3.4vw, 40px) 30px; }
+.machine > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#cabinet { fill: url(#enamel); }
+.crown {
+  position: relative; height: 84px; display: grid; place-items: center; padding-top: 14px;
+  font: clamp(17px, 2.3vw, 27px)/1 var(--sign); color: #a9c0fa; text-shadow: 0 0 1px #fff, 0 0 4px #d3260f, 0 0 12px #4a78ff, 0 0 26px #4a78ff;
+}
+.window {
+  position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px;
+  border-radius: 14px; background: linear-gradient(#f3c987, #a8641f 22%, #6b360d 60%, #d9943f); box-shadow: 0 0 0 2px #2a1404, 0 8px 22px #000a;
+}
+.window::before {      /* the winning line, with a pointer at each end */
+  content: ""; position: absolute; z-index: 2; left: 2px; right: 2px; top: 50%; height: 22px; margin-top: -11px; pointer-events: none;
+  background: #e0301a; clip-path: polygon(0 0, 17px 50%, 0 100%, 0 0, 100% 0, 100% 100%, calc(100% - 17px) 50%, 100% 0);
+}
+.reel {
+  --h: 124px; --k: 1.8; position: relative; height: calc(var(--h) * var(--k)); overflow: hidden; border-radius: 6px;
+  container-type: inline-size; background: #fff3d6; box-shadow: 0 0 0 2px #2a1404;
+}
+.reel::after {      /* the drum curves away at the top and bottom */
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(#1a0c02e6, #7a430f80 16%, #ffdf9a00 36% 64%, #7a430f80 84%, #1a0c02e6); box-shadow: inset 0 0 14px #7a430f80;
+}
+.cell {
+  height: var(--h); padding: 0 14px; display: grid; place-items: center; text-align: center; overflow: hidden; border-bottom: 1px solid #a8641f59;
+  color: #14265f; font: 16px/1.14 var(--sign); font-size: clamp(11px, min(calc((100cqw - 28px) / var(--word) * 1.06), calc(106px / var(--root))), 32px);
+}
+@container (max-width: 195px) {      /* narrow reels get narrow lettering */
+  .cell { padding: 0 6px; font-family: Anton, Impact, sans-serif; line-height: 1.2; font-size: clamp(11px, min(calc((100cqw - 16px) / var(--word) * 1.8), calc(var(--room, 112px) / var(--root))), 30px); }
+}
+.lit .cell:nth-child(2) { animation: strike .6s linear; }
+@keyframes strike { 0%, 30%, 60%, 100% { color: #14265f; } 15%, 45%, 75% { color: #e0301a; } }
+.deck { position: relative; display: grid; justify-items: center; padding: 20px 0; }
+#spin { min-width: min(100%, 300px); min-height: 64px; font-size: 25px; }
+
+/* Details drop into the tray, one column under each reel */
+.tray {
+  position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-height: 214px; padding: 16px 12px 8px;
+  border-radius: 12px; background: #02040b; box-shadow: inset 0 6px 16px #000, 0 0 0 2px #2c4180;
+}
+.card { padding: 0 8px; font-size: 16px; line-height: 1.4; }
+.card h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.card + .card { border-left: 1px solid #8facf240; }
+.empty .card { display: none; } .empty .card:first-child { display: grid; grid-column: 1 / -1; place-items: center; color: var(--soft); }
+.show { animation: rise .4s ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(-14px); } }
+dl { margin-top: 6px; display: grid; gap: 5px; }
+dt { color: var(--amber); font-size: 14px; line-height: 1.2; }
+.links { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.links a { color: inherit; min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: 4px; }
+
+.lever { position: absolute; left: 100%; top: 118px; width: 56px; height: 250px; margin-left: -6px; padding: 0; border: 0; background: none; }
+.lever svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rod, .ball { transition: transform .3s ease-out; } .rod { transform-origin: 34px 160px; }
+.pulled .rod { transform: scaleY(-.55); } .pulled .ball { transform: translateY(195px); }
+footer { text-align: center; padding: 8px 16px 24px; font-size: 14px; color: var(--soft); } footer a { color: inherit; }
+
+@media (max-width: 760px) { main { column-gap: 26px; } h1 svg { height: clamp(500px, calc(100vh - 48px), 700px); } .machine { margin-right: 44px; } .lever { width: 48px; } }
+@media (max-width: 680px) {
+  main { column-gap: 22px; }
+  h1 { grid-row: 1; position: static; } h1 svg { height: 452px; }
+  .ask { font-size: clamp(23px, 6.6vw, 34px); }
+  .machine { grid-column: 1 / -1; margin: 18px 0 8px; padding: 0 20px 26px; }
+  .lever { display: none; }
+  h1 svg { height: 350px; }
+  .crown { height: 76px; }
+  .window { gap: 6px; padding: 8px; }
+  .reel { --h: 96px; }
+  .cell { --room: 78px; }
+  .window::before { height: 16px; margin-top: -8px; clip-path: polygon(0 0, 11px 50%, 0 100%, 0 0, 100% 0, 100% 100%, calc(100% - 11px) 50%, 100% 0); }
+  .tray { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 120px; }
+  .card h2 { position: static; width: auto; height: auto; clip-path: none; overflow: visible; font: 20px/1.2 var(--sign); color: #a9c0fa; margin-bottom: 4px; }
+  .card + .card { border-left: 0; } .show + .show { border-top: 1px solid #8facf240; padding-top: 14px; }
+  dl div { display: grid; grid-template-columns: 84px minmax(0, 1fr); } dt { font-size: 16px; line-height: inherit; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 aria-label="Movie picker">
+    <svg viewBox="0 0 300 1716" aria-hidden="true">
+      <defs>
+        <filter id="soft" x="-60%" y="-10%" width="220%" height="120%"><feGaussianBlur stdDeviation="13"/></filter>
+        <filter id="glow" x="-60%" y="-10%" width="220%" height="120%"><feGaussianBlur stdDeviation="6"/></filter>
+        <linearGradient id="glass"><stop stop-color="#5f80d0"/><stop offset=".55" stop-color="#8facf2"/><stop offset="1" stop-color="#b9ccfb"/></linearGradient>
+      </defs>
+      <path fill="#050305" d="M150 14 A86 86 0 0 1 236 100 L256 100 L256 240 L276 240 L276 352 Q250 358 248 392 L248 1240 L282 1240 L282 1430 L266 1430 L266 1620 Q262 1668 226 1674 Q176 1678 150 1702 Q124 1678 74 1674 Q38 1668 34 1620 L34 1430 L18 1430 L18 1240 L52 1240 L52 392 Q50 358 24 352 L24 240 L44 240 L44 100 L64 100 A86 86 0 0 1 150 14 Z"/>
+      <g class="tube"><path d="M150 14 A86 86 0 0 1 236 100 L256 100 L256 240 L276 240 L276 352 Q250 358 248 392 L248 1240 L282 1240 L282 1430 L266 1430 L266 1620 Q262 1668 226 1674 Q176 1678 150 1702 Q124 1678 74 1674 Q38 1668 34 1620 L34 1430 L18 1430 L18 1240 L52 1240 L52 392 Q50 358 24 352 L24 240 L44 240 L44 100 L64 100 A86 86 0 0 1 150 14 Z" class="halo" filter="url(#soft)"/><path d="M150 14 A86 86 0 0 1 236 100 L256 100 L256 240 L276 240 L276 352 Q250 358 248 392 L248 1240 L282 1240 L282 1430 L266 1430 L266 1620 Q262 1668 226 1674 Q176 1678 150 1702 Q124 1678 74 1674 Q38 1668 34 1620 L34 1430 L18 1430 L18 1240 L52 1240 L52 392 Q50 358 24 352 L24 240 L44 240 L44 100 L64 100 A86 86 0 0 1 150 14 Z" class="rim"/><path d="M150 14 A86 86 0 0 1 236 100 L256 100 L256 240 L276 240 L276 352 Q250 358 248 392 L248 1240 L282 1240 L282 1430 L266 1430 L266 1620 Q262 1668 226 1674 Q176 1678 150 1702 Q124 1678 74 1674 Q38 1668 34 1620 L34 1430 L18 1430 L18 1240 L52 1240 L52 392 Q50 358 24 352 L24 240 L44 240 L44 100 L64 100 A86 86 0 0 1 150 14 Z" class="channel"/><path d="M150 14 A86 86 0 0 1 236 100 L256 100 L256 240 L276 240 L276 352 Q250 358 248 392 L248 1240 L282 1240 L282 1430 L266 1430 L266 1620 Q262 1668 226 1674 Q176 1678 150 1702 Q124 1678 74 1674 Q38 1668 34 1620 L34 1430 L18 1430 L18 1240 L52 1240 L52 392 Q50 358 24 352 L24 240 L44 240 L44 100 L64 100 A86 86 0 0 1 150 14 Z" class="warm"/><path d="M150 14 A86 86 0 0 1 236 100 L256 100 L256 240 L276 240 L276 352 Q250 358 248 392 L248 1240 L282 1240 L282 1430 L266 1430 L266 1620 Q262 1668 226 1674 Q176 1678 150 1702 Q124 1678 74 1674 Q38 1668 34 1620 L34 1430 L18 1430 L18 1240 L52 1240 L52 392 Q50 358 24 352 L24 240 L44 240 L44 100 L64 100 A86 86 0 0 1 150 14 Z" class="bulb"/></g>
+      <g class="letters">
+        <text class="red" filter="url(#glow)" opacity=".75"><tspan x="150" y="182">M</tspan><tspan x="150" y="316">O</tspan><tspan x="150" y="450">V</tspan><tspan x="150" y="584">I</tspan><tspan x="150" y="718">E</tspan><tspan x="150" y="878">P</tspan><tspan x="150" y="1012">I</tspan><tspan x="150" y="1146">C</tspan><tspan x="150" y="1280">K</tspan><tspan x="150" y="1414">E</tspan><tspan x="150" y="1548">R</tspan></text>
+        <text class="blue" filter="url(#glow)"><tspan x="150" y="182">M</tspan><tspan x="150" y="316">O</tspan><tspan x="150" y="450">V</tspan><tspan x="150" y="584">I</tspan><tspan x="150" y="718">E</tspan><tspan x="150" y="878">P</tspan><tspan x="150" y="1012">I</tspan><tspan x="150" y="1146">C</tspan><tspan x="150" y="1280">K</tspan><tspan x="150" y="1414">E</tspan><tspan x="150" y="1548">R</tspan></text>
+        <text class="face"><tspan x="150" y="182">M</tspan><tspan x="150" y="316">O</tspan><tspan x="150" y="450">V</tspan><tspan x="150" y="584">I</tspan><tspan x="150" y="718">E</tspan><tspan x="150" y="878">P</tspan><tspan x="150" y="1012">I</tspan><tspan x="150" y="1146">C</tspan><tspan x="150" y="1280">K</tspan><tspan x="150" y="1414">E</tspan><tspan x="150" y="1548">R</tspan></text>
+      </g>
+    </svg>
+  </h1>
+  <section aria-label="Options">
+  <p class="ask">Pick me three movies: <span class="keep"><span class="pick"><span></span><select id="genre" aria-label="Genre"></select></span>,</span> from <span class="keep"><span class="pick"><span></span><select id="era" aria-label="Era"></select></span>,</span> <span class="keep"><span class="pick"><span></span><select id="length" aria-label="Length"></select></span>,</span> critics’ score <span class="keep"><span class="pick"><span></span><select id="score" aria-label="Critic score"></select></span>.</span></p>
+  <p class="count"><span id="count" role="status"></span> <button type="button" id="clear">Clear options</button></p>
+  </section>
+  <section class="machine" id="machine" aria-label="Slot machine">
+    <svg aria-hidden="true">
+      <defs><linearGradient id="enamel" x2="0" y2="1"><stop stop-color="#1b3480"/><stop offset=".5" stop-color="#0e1d50"/><stop offset="1" stop-color="#081233"/></linearGradient></defs>
+      <path id="cabinet"/>
+    </svg>
+    <svg class="tube" id="frame" aria-hidden="true"><path class="halo"/><path class="rim"/><path class="channel"/><path class="warm"/><path class="bulb"/></svg>
+    <p class="crown">Tonight’s picks</p>
+    <div class="window">
+      <div class="reel" aria-hidden="true" data-start="Pick"><div class="strip"></div></div>
+      <div class="reel" aria-hidden="true" data-start="a"><div class="strip"></div></div>
+      <div class="reel" aria-hidden="true" data-start="Movie"><div class="strip"></div></div>
+    </div>
+    <div class="deck"><button type="button" id="spin">Spin</button></div>
+    <div class="tray empty" id="tray">
+      <div class="card" aria-live="polite">Your three movies land here.</div>
+      <div class="card" aria-live="polite"></div>
+      <div class="card" aria-live="polite"></div>
+    </div>
+    <button type="button" class="lever" id="lever" tabindex="-1" aria-hidden="true">
+      <svg viewBox="0 0 56 250">
+        <defs>
+          <linearGradient id="metal"><stop stop-color="#8b93ab"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#6d7690"/></linearGradient>
+          <radialGradient id="knob" cx=".35" cy=".3"><stop stop-color="#ff9a7d"/><stop offset=".35" stop-color="#e0301a"/><stop offset="1" stop-color="#7d1206"/></radialGradient>
+        </defs>
+        <path fill="#6b360d" stroke="#c97a2b" stroke-width="2" d="M2 128h14a8 8 0 0 1 8 8v48a8 8 0 0 1-8 8H2z"/>
+        <path fill="url(#metal)" d="M20 151h20v18H20z"/>
+        <path class="rod" fill="url(#metal)" d="M29 34h10v126H29z"/>
+        <circle class="ball" cx="34" cy="34" r="19" fill="url(#knob)"/>
+      </svg>
+    </button>
+  </section>
+</main>
+<footer>
+  Movie data from <a href="https://www.wikidata.org/wiki/Wikidata:Licensing">Wikidata</a> and
+  <a href="https://github.com/prust/wikipedia-movie-data">wikipedia-movie-data</a> (MIT, © 2016 Peter Rust).
+</footer>
+<script src="data/movies.js"></script>
+<script>
+{
+const MOVIES = window.MOVIES || [];
+const $ = id => document.getElementById(id);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const make = (tag, text, className) => {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+};
+
+// ---------- Options ----------
+// Each option is [words used in the sentence, test].
+const critic = m => m.rotten_tomatoes ?? m.metacritic;
+const OPTIONS = {
+  era: {
+    any: ["any era", () => true],
+    classic: ["before 1970", m => m.year < 1970],
+    seventies: ["the 70s or 80s", m => m.year >= 1970 && m.year < 1990],
+    nineties: ["the 90s", m => m.year >= 1990 && m.year < 2000],
+    aughts: ["the 2000s", m => m.year >= 2000 && m.year < 2010],
+    tens: ["the 2010s", m => m.year >= 2010 && m.year < 2020],
+    twenties: ["the 2020s", m => m.year >= 2020],
+  },
+  length: {
+    any: ["any length", () => true],
+    short: ["under 1h 40m", m => m.runtime_min && m.runtime_min < 100],
+    medium: ["1h 40m to 2h 10m", m => m.runtime_min >= 100 && m.runtime_min <= 130],
+    long: ["over 2h 10m", m => m.runtime_min > 130],
+  },
+  score: {
+    any: ["any", () => true],
+    good: ["70 or higher", m => critic(m) >= 70],
+    great: ["90 or higher", m => critic(m) >= 90],
+  },
+};
+const genres = [...new Set(MOVIES.flatMap(m => m.genres))].sort();
+OPTIONS.genre = { any: ["any genre", () => true] };
+for (const g of genres) OPTIONS.genre[g] = [g.toLowerCase(), m => m.genres.includes(g)];
+
+const STORE = "movie-picker-choices";
+const chosen = { genre: "any", era: "any", length: "any", score: "any" };
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE)) || {};
+  for (const group in chosen) if (Object.hasOwn(OPTIONS[group], saved[group])) chosen[group] = saved[group];
+} catch { /* storage is off or damaged: start fresh */ }
+let spinning = false;
+
+const matches = () => MOVIES.filter(m =>
+  Object.keys(chosen).every(group => OPTIONS[group][chosen[group]][1](m)));
+
+function draw() {
+  for (const group in chosen) {
+    const select = $(group);
+    select.value = chosen[group];
+    // The visible words sit beside an invisible select, so the sentence reflows with the choice.
+    select.previousElementSibling.textContent = OPTIONS[group][chosen[group]][0];
+  }
+  const n = matches().length;
+  $("count").textContent = n === 0 ? "No movies match. Try fewer options."
+    : n === 1 ? "1 movie matches" : `${n.toLocaleString()} movies match`;
+  $("clear").style.visibility = Object.values(chosen).some(key => key !== "any") ? "" : "hidden";
+  if (!spinning) $("spin").disabled = n === 0;
+  try { localStorage.setItem(STORE, JSON.stringify(chosen)); } catch { /* not saved */ }
+}
+
+for (const group in chosen) {
+  for (const [key, [words]] of Object.entries(OPTIONS[group])) $(group).add(new Option(words, key));
+  $(group).onchange = () => { chosen[group] = $(group).value; draw(); };
+}
+
+$("clear").onclick = () => {
+  for (const group in chosen) chosen[group] = "any";
+  draw();
+  $("spin").focus();
+};
+
+// ---------- Reels ----------
+const cards = [...document.querySelectorAll(".card")];
+const reels = [...document.querySelectorAll(".reel")].map(el => ({
+  el, strip: el.querySelector(".strip"), rest: [],
+}));
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const shown = new Set();    // movies already suggested since the page opened
+
+const at = row => `translateY(calc(var(--h) * (${-row} - (3 - var(--k)) / 2)))`;
+
+function fill(reel, texts) {
+  reel.strip.style.transform = at(0);
+  reel.strip.replaceChildren(...texts.map(text => {
+    const cell = make("div", text, "cell");
+    // The lettering shrinks to fit the longest word and the whole title.
+    cell.style.setProperty("--word", Math.max(...text.split(/[\s-]+/).map(w => w.length), 4));
+    cell.style.setProperty("--root", Math.sqrt(text.length).toFixed(2));
+    return cell;
+  }));
+}
+
+async function roll(reel, i, title, pool) {
+  const steps = 16 + i * 10;
+  const face = () => pick(pool).title;
+  const landing = [face(), title, face()];
+  // The new cells sit above the old ones, so the reel turns downwards.
+  fill(reel, [...landing, ...Array.from({ length: steps }, face), ...reel.rest]);
+  if (!calm.matches) {
+    await reel.strip.animate([
+      { transform: at(steps + 3), easing: "cubic-bezier(.3, .1, .2, 1)" },
+      { transform: at(-0.14), offset: 0.9, easing: "ease-in-out" },
+      { transform: at(0) },
+    ], { duration: 1300 + i * 750 }).finished;
+  }
+  reel.rest = landing;
+  fill(reel, landing);
+  reel.el.classList.add("lit");
+}
+
+// One different movie for each reel, starting with ones not suggested yet.
+function choose(pool) {
+  const picks = [];
+  while (picks.length < Math.min(reels.length, pool.length)) {
+    const left = pool.filter(m => !picks.includes(m));
+    let fresh = left.filter(m => !shown.has(m));
+    if (!fresh.length) {    // everything that matches has been shown, so start over
+      left.forEach(m => shown.delete(m));
+      fresh = left;
+    }
+    const movie = pick(fresh);
+    picks.push(movie);
+    shown.add(movie);
+  }
+  return picks;
+}
+
+async function spin() {
+  const pool = matches();
+  if (spinning || !pool.length) return;
+  const picks = choose(pool);
+
+  spinning = true;
+  $("spin").disabled = true;
+  $("tray").classList.remove("empty");
+  for (const card of cards) if (!card.querySelector("h2")) card.replaceChildren();
+  $("lever").classList.add("pulled");
+  setTimeout(() => $("lever").classList.remove("pulled"), 420);
+  document.documentElement.classList.add("spinning");
+  for (const card of cards) card.classList.remove("show");
+  for (const reel of reels) reel.el.classList.remove("lit");
+  const top = reels[0].el.getBoundingClientRect().top;
+  if (top < 0 || top > innerHeight * 0.6)
+    reels[0].el.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
+
+  // Each reel fills in its movie's details as it stops.
+  await Promise.all(reels.map(async (reel, i) => {
+    await roll(reel, i, picks[i] ? picks[i].title : "No match", pool);
+    showResult(cards[i], picks[i]);
+  }));
+
+  spinning = false;
+  document.documentElement.classList.remove("spinning");
+  $("spin").textContent = "Spin again";
+  $("spin").disabled = !matches().length;
+}
+$("spin").onclick = $("lever").onclick = spin;
+
+// ---------- Result ----------
+function showResult(card, m) {
+  card.classList.add("show");
+  if (!m) {
+    card.replaceChildren(make("p", "Nothing else fits these options.", "meta"));
+    return;
+  }
+  const time = m.runtime_min && [Math.floor(m.runtime_min / 60) + "h", m.runtime_min % 60 + "m"]
+    .filter(part => !/^0/.test(part)).join(" ");
+  const facts = make("dl");
+  for (const [name, value] of [
+    ["Directed by", m.directors.slice(0, 2).join(" and ")],
+    ["Starring", m.cast.slice(0, 3).join(", ")],
+    ["Critics", [
+      m.rotten_tomatoes != null && `Rotten Tomatoes ${m.rotten_tomatoes}%`,
+      m.metacritic != null && `Metacritic ${m.metacritic}`,
+    ].filter(Boolean).join(", ")],
+  ]) {
+    if (!value) continue;
+    const row = make("div");
+    row.append(make("dt", name), make("dd", value));
+    facts.append(row);
+  }
+  const links = make("p", null, "links");
+  for (const [text, href] of [
+    ["Wikipedia", m.wikipedia_url],
+    ["Letterboxd", `https://letterboxd.com/film/${encodeURIComponent(m.letterboxd_id)}/`],
+  ]) {
+    const a = make("a", text);
+    Object.assign(a, { href, target: "_blank", rel: "noopener" });
+    links.append(a);
+  }
+  card.replaceChildren(
+    make("h2", m.title),
+    make("p", [m.year, time, m.genres.slice(0, 3).join(", ")].filter(Boolean).join(" · "), "meta"),
+    facts, links);
+}
+
+// ---------- Cabinet outline ----------
+// The machine changes height with its text, so its outline is drawn to fit.
+function drawCabinet() {
+  const { clientWidth: w, clientHeight: h } = $("machine");
+  const side = 12, crown = 62, base = h - 46, left = w * 0.16, right = w - left;
+  const path = `M${w / 2} 0A${right - w / 2} ${crown} 0 0 1 ${right} ${crown}H${w - side}V${base}H${w}V${h}` +
+    `H0V${base}H${side}V${crown}H${left}A${right - w / 2} ${crown} 0 0 1 ${w / 2} 0Z`;
+  for (const line of [$("cabinet"), ...$("frame").children]) line.setAttribute("d", path);
+}
+const cabinetSize = new ResizeObserver(drawCabinet);
+cabinetSize.observe($("machine"));
+
+// ---------- Start ----------
+if (MOVIES.length) {
+  for (const reel of reels) {
+    reel.rest = [0, 1, 2].map(() => pick(MOVIES).title);
+    if (reel.el.dataset.start) reel.rest[1] = reel.el.dataset.start;
+    fill(reel, reel.rest);
+  }
+  draw();
+} else {
+  $("spin").disabled = true;
+  $("clear").hidden = true;
+  cards[0].textContent = "The movie list didn't load. Keep the data folder, with movies.js inside, next to this page.";
+}
+}
+</script>
+</body>
+</html>
